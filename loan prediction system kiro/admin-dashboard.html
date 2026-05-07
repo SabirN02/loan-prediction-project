@@ -1,0 +1,628 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard — LoanPredictAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Rajdhani:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin-body">
+<canvas id="bgCanvas"></canvas>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+        <span>🛡️</span>
+        <div>
+            <div class="sl-title">Admin Panel</div>
+            <div class="sl-sub">LoanPredictAI</div>
+        </div>
+    </div>
+    <nav class="sidebar-nav">
+        <a href="#overview"    class="snav-link active" onclick="showTab('overview',this)">
+            <span class="snav-icon">📊</span> Overview
+        </a>
+        <a href="#predictions" class="snav-link" onclick="showTab('predictions',this)">
+            <span class="snav-icon">🔮</span> Predictions
+        </a>
+        <a href="#users"       class="snav-link" onclick="showTab('users',this)">
+            <span class="snav-icon">👥</span> Users
+        </a>
+        <a href="#analytics"   class="snav-link" onclick="showTab('analytics',this)">
+            <span class="snav-icon">📈</span> Analytics
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="admin-badge">
+            <span class="ab-dot"></span>
+            <span>ADMIN-2024</span>
+        </div>
+        <button class="btn-admin-logout" onclick="adminLogout()">Logout</button>
+    </div>
+</aside>
+
+<!-- MAIN -->
+<div class="admin-main">
+
+    <!-- Top bar -->
+    <header class="admin-topbar">
+        <div class="topbar-left">
+            <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+            <h2 class="topbar-title" id="topbarTitle">Overview</h2>
+        </div>
+
+        <!-- Search bar -->
+        <div class="topbar-search" id="topbarSearch">
+            <div class="ts-input-wrap">
+                <svg class="ts-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                <input type="text" id="adminSearchInput" class="ts-input" placeholder="Search user by name or email…" autocomplete="off" oninput="runAdminSearch(this.value)">
+                <button class="ts-clear" id="tsClear" onclick="clearAdminSearch()" title="Clear">✕</button>
+            </div>
+            <div class="ts-dropdown" id="tsDropdown"></div>
+        </div>
+
+        <div class="topbar-right">
+            <div class="topbar-time" id="topbarTime"></div>
+            <div class="topbar-admin">
+                <span class="ta-avatar">A</span>
+                <span class="ta-name">Administrator</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ── TAB: OVERVIEW ── -->
+    <section class="tab-content active" id="tab-overview">
+
+        <!-- Stat cards -->
+        <div class="stat-cards">
+            <div class="stat-card sc-gold" onclick="goTab('predictions')" title="View all predictions">
+                <div class="sc-icon">🔮</div>
+                <div class="sc-info">
+                    <div class="sc-num" id="totalPredictions">0</div>
+                    <div class="sc-label">Total Predictions</div>
+                </div>
+                <div class="sc-trend" id="trendTotal">↑ All time</div>
+                <span class="sc-arrow">→</span>
+            </div>
+            <div class="stat-card sc-green" onclick="goTabFiltered('predictions','Approved')" title="View approved predictions">
+                <div class="sc-icon">✅</div>
+                <div class="sc-info">
+                    <div class="sc-num" id="totalApproved">0</div>
+                    <div class="sc-label">Approved</div>
+                </div>
+                <div class="sc-trend" id="trendApproved"></div>
+                <span class="sc-arrow">→</span>
+            </div>
+            <div class="stat-card sc-red" onclick="goTabFiltered('predictions','Rejected')" title="View rejected predictions">
+                <div class="sc-icon">❌</div>
+                <div class="sc-info">
+                    <div class="sc-num" id="totalRejected">0</div>
+                    <div class="sc-label">Rejected</div>
+                </div>
+                <div class="sc-trend" id="trendRejected"></div>
+                <span class="sc-arrow">→</span>
+            </div>
+            <div class="stat-card sc-blue" onclick="goTab('users')" title="View all users">
+                <div class="sc-icon">👥</div>
+                <div class="sc-info">
+                    <div class="sc-num" id="totalUsers">0</div>
+                    <div class="sc-label">Unique Users</div>
+                </div>
+                <div class="sc-trend">↑ Registered</div>
+                <span class="sc-arrow">→</span>
+            </div>
+        </div>
+
+        <!-- Charts row -->
+        <div class="charts-row">
+            <!-- Approval donut -->
+            <div class="chart-card">
+                <div class="chart-title">Approval Rate</div>
+                <div class="donut-wrap">
+                    <svg class="donut-svg" viewBox="0 0 120 120">
+                        <circle class="donut-track" cx="60" cy="60" r="48"/>
+                        <circle class="donut-approved" id="donutApproved" cx="60" cy="60" r="48"
+                                stroke-dasharray="301.6" stroke-dashoffset="301.6"/>
+                        <circle class="donut-rejected" id="donutRejected" cx="60" cy="60" r="48"
+                                stroke-dasharray="301.6" stroke-dashoffset="301.6"/>
+                    </svg>
+                    <div class="donut-center">
+                        <span class="donut-pct" id="donutPct">0%</span>
+                        <span class="donut-lbl">Approved</span>
+                    </div>
+                </div>
+                <div class="donut-legend">
+                    <span class="dl-dot" style="background:#4caf50"></span><span>Approved</span>
+                    <span class="dl-dot" style="background:#ef5350;margin-left:14px"></span><span>Rejected</span>
+                </div>
+            </div>
+
+            <!-- Recent activity -->
+            <div class="chart-card chart-card-wide">
+                <div class="chart-title">Recent Activity</div>
+                <div class="activity-list" id="activityList">
+                    <div class="no-data">No predictions yet. Run a prediction to see data here.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick stats row -->
+        <div class="quick-stats">
+            <div class="qs-card">
+                <span class="qs-icon">💵</span>
+                <div>
+                    <div class="qs-val" id="avgLoan">$0</div>
+                    <div class="qs-lbl">Avg Loan Amount</div>
+                </div>
+            </div>
+            <div class="qs-card">
+                <span class="qs-icon">📊</span>
+                <div>
+                    <div class="qs-val" id="avgConfidence">0%</div>
+                    <div class="qs-lbl">Avg Confidence</div>
+                </div>
+            </div>
+            <div class="qs-card">
+                <span class="qs-icon">🏘️</span>
+                <div>
+                    <div class="qs-val" id="topArea">—</div>
+                    <div class="qs-lbl">Top Property Area</div>
+                </div>
+            </div>
+            <div class="qs-card">
+                <span class="qs-icon">🎓</span>
+                <div>
+                    <div class="qs-val" id="gradPct">0%</div>
+                    <div class="qs-lbl">Graduate Applicants</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── TAB: PREDICTIONS ── -->
+    <section class="tab-content" id="tab-predictions">
+        <div class="table-toolbar">
+            <input type="text" class="table-search" id="predSearch" placeholder="🔍  Search by user, result…" oninput="filterTable()">
+            <div class="table-filters">
+                <select class="tfilter" id="filterResult" onchange="filterTable()">
+                    <option value="">All Results</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+                <button class="btn-clear-data" onclick="clearHistory()">🗑 Clear All</button>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="admin-table" id="predTable">
+                <thead>
+                    <tr>
+                        <th>Pred ID</th>
+                        <th>User</th>
+                        <th>Result</th>
+                        <th>Confidence</th>
+                        <th>Loan Amount</th>
+                        <th>Income</th>
+                        <th>Credit</th>
+                        <th>Area</th>
+                        <th>Date & Time</th>
+                    </tr>
+                </thead>
+                <tbody id="predTableBody">
+                    <tr><td colspan="9" class="no-data">No predictions recorded yet.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ── TAB: USERS ── -->
+    <section class="tab-content" id="tab-users">
+        <div class="table-wrap">
+            <table class="admin-table" id="usersTable">
+                <thead>
+                    <tr>
+                        <th>User Email</th>
+                        <th>Total Predictions</th>
+                        <th>Approved</th>
+                        <th>Rejected</th>
+                        <th>Approval Rate</th>
+                        <th>Last Active</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTableBody">
+                    <tr><td colspan="6" class="no-data">No user data yet.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ── TAB: ANALYTICS ── -->
+    <section class="tab-content" id="tab-analytics">
+        <div class="analytics-grid">
+            <div class="an-card">
+                <div class="an-title">📊 Gender Distribution</div>
+                <div class="bar-chart" id="genderChart"></div>
+            </div>
+            <div class="an-card">
+                <div class="an-title">🏘️ Property Area Breakdown</div>
+                <div class="bar-chart" id="areaChart"></div>
+            </div>
+            <div class="an-card">
+                <div class="an-title">🎓 Education vs Approval</div>
+                <div class="bar-chart" id="eduChart"></div>
+            </div>
+            <div class="an-card">
+                <div class="an-title">💍 Marital Status vs Approval</div>
+                <div class="bar-chart" id="maritalChart"></div>
+            </div>
+        </div>
+    </section>
+
+</div><!-- /admin-main -->
+
+<script>
+// ── Auth guard ───────────────────────────────────────────────────
+if (!sessionStorage.getItem('adminAuth')) {
+    window.location.href = 'admin-login.html';
+}
+
+// ── Live clock ───────────────────────────────────────────────────
+function updateClock() {
+    document.getElementById('topbarTime').textContent =
+        new Date().toLocaleString('en-US', { dateStyle:'medium', timeStyle:'short' });
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+// ── Sidebar toggle ───────────────────────────────────────────────
+function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('collapsed');
+}
+
+// ── Tab switching ────────────────────────────────────────────────
+const tabTitles = { overview:'Overview', predictions:'Predictions', users:'Users', analytics:'Analytics' };
+function showTab(name, el) {
+    event.preventDefault();
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.snav-link').forEach(l => l.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    el.classList.add('active');
+    document.getElementById('topbarTitle').textContent = tabTitles[name];
+    if (name === 'predictions') renderPredTable(getHistory());
+    if (name === 'users')       renderUsersTable(getHistory());
+    if (name === 'analytics')   renderAnalytics(getHistory());
+}
+
+// ── Data helpers ─────────────────────────────────────────────────
+function getHistory() {
+    return JSON.parse(localStorage.getItem('predictionHistory') || '[]');
+}
+
+function clearHistory() {
+    if (!confirm('Delete all prediction records? This cannot be undone.')) return;
+    localStorage.removeItem('predictionHistory');
+    renderAll();
+}
+
+// ── Render all ───────────────────────────────────────────────────
+function renderAll() {
+    const h = getHistory();
+    renderOverview(h);
+    renderPredTable(h);
+    renderUsersTable(h);
+    renderAnalytics(h);
+}
+
+// ── OVERVIEW ─────────────────────────────────────────────────────
+function renderOverview(h) {
+    const approved  = h.filter(x => x.prediction === 'Approved');
+    const rejected  = h.filter(x => x.prediction === 'Rejected');
+    const users     = [...new Set(h.map(x => x.user))];
+    const appRate   = h.length ? Math.round(approved.length / h.length * 100) : 0;
+
+    animCount('totalPredictions', h.length);
+    animCount('totalApproved',    approved.length);
+    animCount('totalRejected',    rejected.length);
+    animCount('totalUsers',       users.length);
+
+    document.getElementById('trendApproved').textContent = h.length ? appRate + '% rate' : '';
+    document.getElementById('trendRejected').textContent = h.length ? (100 - appRate) + '% rate' : '';
+
+    // Donut
+    const circ = 301.6;
+    const appOffset  = circ - (appRate / 100) * circ;
+    const rejOffset  = circ - ((100 - appRate) / 100) * circ;
+    const rejRotate  = (appRate / 100) * 360;
+    const da = document.getElementById('donutApproved');
+    const dr = document.getElementById('donutRejected');
+    da.style.strokeDashoffset = appOffset;
+    dr.style.strokeDashoffset = rejOffset;
+    dr.style.transform = `rotate(${rejRotate}deg)`;
+    dr.style.transformOrigin = '60px 60px';
+    document.getElementById('donutPct').textContent = appRate + '%';
+
+    // Quick stats
+    const avgLoan = h.length ? Math.round(h.reduce((s,x) => s + (x.formData.loanAmount||0), 0) / h.length) : 0;
+    const avgConf = h.length ? Math.round(h.reduce((s,x) => s + (x.probability||0), 0) / h.length * 100) : 0;
+    const areas   = h.map(x => x.formData.propertyArea).filter(Boolean);
+    const topArea = areas.length ? mode(areas) : '—';
+    const grads   = h.filter(x => x.formData.education === 'Graduate').length;
+    const gradPct = h.length ? Math.round(grads / h.length * 100) : 0;
+
+    document.getElementById('avgLoan').textContent       = '$' + avgLoan.toLocaleString();
+    document.getElementById('avgConfidence').textContent = avgConf + '%';
+    document.getElementById('topArea').textContent       = topArea;
+    document.getElementById('gradPct').textContent       = gradPct + '%';
+
+    // Activity list
+    const list = document.getElementById('activityList');
+    if (!h.length) {
+        list.innerHTML = '<div class="no-data">No predictions yet.</div>';
+        return;
+    }
+    list.innerHTML = h.slice(0, 8).map(x => `
+        <div class="activity-item">
+            <span class="ai-dot ${x.prediction === 'Approved' ? 'dot-green' : 'dot-red'}"></span>
+            <div class="ai-info">
+                <span class="ai-user">${x.user}</span>
+                <span class="ai-detail">$${(x.formData.loanAmount||0).toLocaleString()} · ${x.formData.propertyArea||'—'}</span>
+            </div>
+            <span class="ai-result ${x.prediction === 'Approved' ? 'res-approved' : 'res-rejected'}">${x.prediction}</span>
+            <span class="ai-time">${fmtDate(x.timestamp)}</span>
+        </div>`).join('');
+}
+
+// ── PREDICTIONS TABLE ─────────────────────────────────────────────
+let allHistory = [];
+function renderPredTable(h) {
+    allHistory = h;
+    buildPredRows(h);
+}
+
+function buildPredRows(h) {
+    const tbody = document.getElementById('predTableBody');
+    if (!h.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="no-data">No predictions recorded yet.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = h.map(x => `
+        <tr>
+            <td><span class="pred-id">${x.id || '—'}</span></td>
+            <td>${x.user}</td>
+            <td><span class="badge ${x.prediction === 'Approved' ? 'badge-green' : 'badge-red'}">${x.prediction}</span></td>
+            <td>${Math.round((x.probability||0)*100)}%</td>
+            <td>$${(x.formData.loanAmount||0).toLocaleString()}</td>
+            <td>$${((x.formData.applicantIncome||0)+(x.formData.coapplicantIncome||0)).toLocaleString()}</td>
+            <td><span class="badge ${x.formData.creditHistory==1?'badge-green':'badge-red'}">${x.formData.creditHistory==1?'Good':'Poor'}</span></td>
+            <td>${x.formData.propertyArea||'—'}</td>
+            <td>${fmtDate(x.timestamp)}</td>
+        </tr>`).join('');
+}
+
+function filterTable() {
+    const q      = document.getElementById('predSearch').value.toLowerCase();
+    const result = document.getElementById('filterResult').value;
+    const filtered = allHistory.filter(x => {
+        const matchQ = !q || x.user.toLowerCase().includes(q) || x.prediction.toLowerCase().includes(q) || (x.id||'').toLowerCase().includes(q);
+        const matchR = !result || x.prediction === result;
+        return matchQ && matchR;
+    });
+    buildPredRows(filtered);
+}
+
+// ── USERS TABLE ───────────────────────────────────────────────────
+function renderUsersTable(h) {
+    const map = {};
+    h.forEach(x => {
+        if (!map[x.user]) map[x.user] = { total:0, approved:0, rejected:0, last:x.timestamp };
+        map[x.user].total++;
+        if (x.prediction === 'Approved') map[x.user].approved++;
+        else map[x.user].rejected++;
+        if (x.timestamp > map[x.user].last) map[x.user].last = x.timestamp;
+    });
+    const tbody = document.getElementById('usersTableBody');
+    const entries = Object.entries(map);
+    if (!entries.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="no-data">No user data yet.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = entries.map(([email, d]) => `
+        <tr>
+            <td><span class="user-email-cell">👤 ${email}</span></td>
+            <td>${d.total}</td>
+            <td><span class="badge badge-green">${d.approved}</span></td>
+            <td><span class="badge badge-red">${d.rejected}</span></td>
+            <td>
+                <div class="mini-bar-wrap">
+                    <div class="mini-bar" style="width:${Math.round(d.approved/d.total*100)}%"></div>
+                </div>
+                ${Math.round(d.approved/d.total*100)}%
+            </td>
+            <td>${fmtDate(d.last)}</td>
+        </tr>`).join('');
+}
+
+// ── ANALYTICS ────────────────────────────────────────────────────
+function renderAnalytics(h) {
+    renderBarChart('genderChart',  groupBy(h, x => x.formData.gender));
+    renderBarChart('areaChart',    groupBy(h, x => x.formData.propertyArea));
+    renderBarChart('eduChart',     groupBy(h, x => x.formData.education));
+    renderBarChart('maritalChart', groupBy(h, x => x.formData.married === 'Yes' ? 'Married' : 'Single'));
+}
+
+function groupBy(h, fn) {
+    const map = {};
+    h.forEach(x => {
+        const key = fn(x) || 'Unknown';
+        if (!map[key]) map[key] = { total:0, approved:0 };
+        map[key].total++;
+        if (x.prediction === 'Approved') map[key].approved++;
+    });
+    return map;
+}
+
+function renderBarChart(id, data) {
+    const el = document.getElementById(id);
+    const entries = Object.entries(data);
+    if (!entries.length) { el.innerHTML = '<div class="no-data">No data yet.</div>'; return; }
+    const max = Math.max(...entries.map(([,v]) => v.total));
+    el.innerHTML = entries.map(([label, v]) => {
+        const pct     = Math.round(v.total / max * 100);
+        const appPct  = Math.round(v.approved / v.total * 100);
+        return `
+        <div class="bar-row">
+            <span class="bar-label">${label}</span>
+            <div class="bar-track">
+                <div class="bar-fill" style="width:${pct}%">
+                    <div class="bar-fill-approved" style="width:${appPct}%"></div>
+                </div>
+            </div>
+            <span class="bar-val">${v.total} <small>(${appPct}% ✅)</small></span>
+        </div>`;
+    }).join('');
+}
+
+// ── Helpers ───────────────────────────────────────────────────────
+function fmtDate(ts) {
+    if (!ts) return '—';
+    return new Date(ts).toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+}
+function mode(arr) {
+    const freq = {};
+    arr.forEach(v => freq[v] = (freq[v]||0)+1);
+    return Object.entries(freq).sort((a,b)=>b[1]-a[1])[0][0];
+}
+function animCount(id, target) {
+    const el = document.getElementById(id);
+    let cur = 0;
+    const step = Math.max(1, Math.ceil(target / 40));
+    const t = setInterval(() => {
+        cur = Math.min(cur + step, target);
+        el.textContent = cur;
+        if (cur >= target) clearInterval(t);
+    }, 25);
+}
+
+// ── Admin user search ─────────────────────────────────────────────
+function runAdminSearch(q) {
+    const dropdown = document.getElementById('tsDropdown');
+    const clearBtn = document.getElementById('tsClear');
+    q = q.trim().toLowerCase();
+
+    clearBtn.style.display = q ? 'flex' : 'none';
+
+    if (!q) { dropdown.innerHTML = ''; dropdown.classList.remove('ts-open'); return; }
+
+    const history = getHistory();
+
+    // Build user map
+    const userMap = {};
+    history.forEach(x => {
+        const email = x.user || '';
+        const name  = (localStorage.getItem('userName') || '').toLowerCase();
+        if (!userMap[email]) {
+            userMap[email] = { email, total: 0, approved: 0, last: x.timestamp };
+        }
+        userMap[email].total++;
+        if (x.prediction === 'Approved') userMap[email].approved++;
+        if (x.timestamp > userMap[email].last) userMap[email].last = x.timestamp;
+    });
+
+    // Filter by query
+    const results = Object.values(userMap).filter(u =>
+        u.email.toLowerCase().includes(q)
+    );
+
+    if (!results.length) {
+        dropdown.innerHTML = `<div class="ts-no-result">No users found for "<strong>${q}</strong>"</div>`;
+        dropdown.classList.add('ts-open');
+        return;
+    }
+
+    dropdown.innerHTML = results.slice(0, 8).map(u => {
+        const appRate = u.total ? Math.round(u.approved / u.total * 100) : 0;
+        const initial = u.email.charAt(0).toUpperCase();
+        return `
+        <div class="ts-item" onclick="searchSelectUser('${u.email}')">
+            <div class="ts-avatar">${initial}</div>
+            <div class="ts-info">
+                <span class="ts-email">${highlightMatch(u.email, q)}</span>
+                <span class="ts-meta">${u.total} prediction${u.total !== 1 ? 's' : ''} · ${appRate}% approved · Last: ${fmtDate(u.last)}</span>
+            </div>
+            <span class="ts-badge ${appRate >= 50 ? 'ts-badge-green' : 'ts-badge-red'}">${appRate}%</span>
+        </div>`;
+    }).join('');
+
+    dropdown.classList.add('ts-open');
+}
+
+function highlightMatch(text, q) {
+    const idx = text.toLowerCase().indexOf(q);
+    if (idx === -1) return text;
+    return text.slice(0, idx) +
+           `<mark class="ts-mark">${text.slice(idx, idx + q.length)}</mark>` +
+           text.slice(idx + q.length);
+}
+
+function searchSelectUser(email) {
+    // Go to predictions tab filtered by this user
+    clearAdminSearch();
+    goTab('predictions');
+    setTimeout(() => {
+        const input = document.getElementById('predSearch');
+        if (input) {
+            input.value = email;
+            filterTable();
+        }
+    }, 60);
+}
+
+function clearAdminSearch() {
+    const input    = document.getElementById('adminSearchInput');
+    const dropdown = document.getElementById('tsDropdown');
+    const clearBtn = document.getElementById('tsClear');
+    if (input)    input.value = '';
+    if (dropdown) { dropdown.innerHTML = ''; dropdown.classList.remove('ts-open'); }
+    if (clearBtn) clearBtn.style.display = 'none';
+}
+
+// Close dropdown on outside click
+document.addEventListener('click', function(e) {
+    if (!document.getElementById('topbarSearch')?.contains(e.target)) {
+        const dd = document.getElementById('tsDropdown');
+        if (dd) { dd.innerHTML = ''; dd.classList.remove('ts-open'); }
+    }
+});
+
+function adminLogout() {
+    sessionStorage.removeItem('adminAuth');
+    window.location.href = 'admin-login.html';
+}
+function goTab(name) {
+    const link = document.querySelector(`.snav-link[onclick*="'${name}'"]`);
+    if (link) showTab(name, link);
+}
+
+function goTabFiltered(name, filterValue) {
+    goTab(name);
+    // Apply filter after tab renders
+    setTimeout(() => {
+        const sel = document.getElementById('filterResult');
+        if (sel) {
+            sel.value = filterValue;
+            filterTable();
+        }
+    }, 50);
+}
+
+// ── Init ──────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', function() {
+    renderAll();
+});
+</script>
+<script src="bg-animation.js"></script>
+<script src="back-button.js"></script>
+</body>
+</html>

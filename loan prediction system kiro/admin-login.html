@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login — LoanPredictAI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Rajdhani:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+
+<div class="admin-login-wrap">
+    <div class="admin-login-box">
+
+        <div class="admin-logo">
+            <div class="admin-logo-icon">🛡️</div>
+            <h1>Admin Portal</h1>
+            <p>LoanPredictAI Control Centre</p>
+        </div>
+
+        <form id="adminLoginForm" novalidate>
+            <div class="aform-group">
+                <label>Admin ID <span class="req">*</span></label>
+                <div class="ainput-wrap">
+                    <span class="ainput-icon">🆔</span>
+                    <input type="text" id="adminId" placeholder="Enter Admin ID" autocomplete="off">
+                </div>
+                <span class="aerror" id="adminIdError"></span>
+            </div>
+
+            <div class="aform-group">
+                <label>Password <span class="req">*</span></label>
+                <div class="ainput-wrap">
+                    <span class="ainput-icon">🔒</span>
+                    <input type="password" id="adminPass" placeholder="Enter Password">
+                    <span class="atoggle" onclick="toggleAdminPass()">👁️</span>
+                </div>
+                <span class="aerror" id="adminPassError"></span>
+            </div>
+
+            <button type="submit" class="btn-admin-login" id="adminLoginBtn" disabled>
+                <span>Access Dashboard</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+
+            <div class="admin-back">
+                <a href="login.html">← Back to User Login</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// ── Credentials ─────────────────────────────────────────────────
+const ADMIN_ID   = 'ADMIN-2024';
+const ADMIN_PASS = 'Admin@123';
+
+// ── Toggle password ──────────────────────────────────────────────
+function toggleAdminPass() {
+    const inp  = document.getElementById('adminPass');
+    const icon = document.querySelector('.atoggle');
+    inp.type   = inp.type === 'password' ? 'text' : 'password';
+    icon.textContent = inp.type === 'password' ? '👁️' : '🙈';
+}
+
+// ── Enable button when both fields filled ────────────────────────
+const idInp   = document.getElementById('adminId');
+const passInp = document.getElementById('adminPass');
+const btn     = document.getElementById('adminLoginBtn');
+
+[idInp, passInp].forEach(el => {
+    el.addEventListener('input', () => {
+        btn.disabled = !(idInp.value.trim() && passInp.value.trim());
+    });
+});
+
+// ── Form submit ──────────────────────────────────────────────────
+document.getElementById('adminLoginForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    let ok = true;
+
+    if (!idInp.value.trim()) {
+        document.getElementById('adminIdError').textContent = '⚠ Admin ID is required.';
+        idInp.classList.add('aerr'); ok = false;
+    } else if (idInp.value.trim() !== ADMIN_ID) {
+        document.getElementById('adminIdError').textContent = '⚠ Invalid Admin ID.';
+        idInp.classList.add('aerr'); ok = false;
+    } else {
+        document.getElementById('adminIdError').textContent = '';
+        idInp.classList.remove('aerr');
+    }
+
+    if (!passInp.value.trim()) {
+        document.getElementById('adminPassError').textContent = '⚠ Password is required.';
+        passInp.classList.add('aerr'); ok = false;
+    } else if (passInp.value !== ADMIN_PASS) {
+        document.getElementById('adminPassError').textContent = '⚠ Incorrect password.';
+        passInp.classList.add('aerr'); ok = false;
+    } else {
+        document.getElementById('adminPassError').textContent = '';
+        passInp.classList.remove('aerr');
+    }
+
+    if (!ok) return;
+
+    btn.disabled = true;
+    btn.innerHTML = '<div class="abtn-spinner"></div><span>Authenticating…</span>';
+
+    setTimeout(() => {
+        sessionStorage.setItem('adminAuth', 'true');
+        window.location.href = 'admin-dashboard.html';
+    }, 1000);
+});
+</script>
+<script src="bg-animation.js"></script>
+<script src="back-button.js"></script>
+</body>
+</html>

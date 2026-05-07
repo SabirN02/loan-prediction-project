@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loan Result — LoanPredictAI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Rajdhani:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="result.css">
+</head>
+<body>
+
+    <!-- Live canvas background -->
+    <canvas id="bgCanvas"></canvas>
+
+    <!-- Header -->
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="brand">
+                <span class="brand-icon">💰</span>
+                <span class="brand-name">LoanPredict<span class="brand-ai">AI</span></span>
+            </div>
+            <div class="user-menu">
+                <div class="user-info">
+                    <span class="user-avatar" id="userAvatar">U</span>
+                    <span class="user-greeting" id="userGreeting">Welcome</span>
+                </div>
+                <button onclick="logout()" class="btn-logout">
+                    <span>Logout</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                        <polyline points="16 17 21 12 16 7"/>
+                        <line x1="21" y1="12" x2="9" y2="12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Result page content -->
+    <main class="result-main" id="resultMain">
+
+        <!-- Verdict hero -->
+        <section class="verdict-hero" id="verdictHero">
+            <div class="verdict-badge" id="verdictBadge">Processing…</div>
+            <div class="verdict-emoji" id="verdictEmoji">⏳</div>
+            <h1 class="verdict-title" id="verdictTitle">Analysing your application</h1>
+            <p class="verdict-sub" id="verdictSub">Please wait…</p>
+
+            <!-- Circular confidence meter -->
+            <div class="meter-wrap">
+                <svg class="meter-svg" viewBox="0 0 200 200">
+                    <circle class="meter-track" cx="100" cy="100" r="80"/>
+                    <circle class="meter-fill" id="meterFill" cx="100" cy="100" r="80"
+                            stroke-dasharray="502" stroke-dashoffset="502"/>
+                    <text class="meter-pct" id="meterPct" x="100" y="95" text-anchor="middle">0%</text>
+                    <text class="meter-lbl" x="100" y="118" text-anchor="middle">Confidence</text>
+                </svg>
+            </div>
+        </section>
+
+        <!-- Summary cards -->
+        <section class="summary-section">
+            <h2 class="section-heading">Application Summary</h2>
+            <div class="summary-grid" id="summaryGrid">
+                <!-- Filled by JS -->
+            </div>
+        </section>
+
+        <!-- Factors breakdown -->
+        <section class="factors-section">
+            <h2 class="section-heading">Decision Factors</h2>
+            <div class="factors-list" id="factorsList">
+                <!-- Filled by JS -->
+            </div>
+        </section>
+
+        <!-- Action buttons -->
+        <div class="action-row">
+            <a href="index.html" class="btn-action btn-secondary">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                New Prediction
+            </a>
+            <button class="btn-action btn-primary" onclick="printResult()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="6 9 6 2 18 2 18 9"/>
+                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                    <rect x="6" y="14" width="12" height="8"/>
+                </svg>
+                Download Report
+            </button>
+        </div>
+
+    </main>
+
+    <script>
+    // ── Auth guard ──────────────────────────────────────────────
+    window.addEventListener('DOMContentLoaded', function () {
+        const userEmail = localStorage.getItem('userEmail');
+        if (!userEmail) { window.location.href = 'login.html'; return; }
+        const userName = localStorage.getItem('userName') || userEmail;
+        document.getElementById('userGreeting').textContent = 'Hi, ' + userName.split(' ')[0];
+        document.getElementById('userAvatar').textContent   = userName.charAt(0).toUpperCase();
+
+        loadResult();
+        initCanvas();
+    });
+
+    function logout() {
+        localStorage.removeItem('userEmail');
+        localStorage.removeItem('userName');
+        localStorage.removeItem('rememberMe');
+        window.location.href = 'login.html';
+    }
+
+    // ── Load & render result ────────────────────────────────────
+    function loadResult() {
+        const raw = localStorage.getItem('loanResult');
+        if (!raw) { window.location.href = 'index.html'; return; }
+
+        const data       = JSON.parse(raw);
+        const approved   = data.prediction === 'Approved';
+        const pct        = Math.round(data.probability * 100);
+        const fd         = data.formData;
+        const ts         = new Date(data.timestamp).toLocaleString();
+
+        // ── Verdict hero ──
+        const hero  = document.getElementById('verdictHero');
+        const badge = document.getElementById('verdictBadge');
+        const emoji = document.getElementById('verdictEmoji');
+        const title = document.getElementById('verdictTitle');
+        const sub   = document.getElementById('verdictSub');
+
+        hero.classList.add(approved ? 'approved' : 'rejected');
+        badge.textContent = approved ? '✦ Application Approved' : '✦ Application Rejected';
+        badge.classList.add(approved ? 'badge-approved' : 'badge-rejected');
+        emoji.textContent = approved ? '🎉' : '❌';
+        title.textContent = approved ? 'Congratulations! Loan Approved' : 'Sorry, Loan Rejected';
+        sub.textContent   = approved
+            ? 'Your application meets all the required criteria. You are eligible for this loan.'
+            : 'Your application did not meet the required criteria at this time.';
+
+        // ── Animate circular meter ──
+        animateMeter(pct, approved);
+
+        // ── Summary cards ──
+        const grid = document.getElementById('summaryGrid');
+        const cards = [
+            { icon: '👤', label: 'Gender',            value: fd.gender },
+            { icon: '💍', label: 'Marital Status',    value: fd.married === 'Yes' ? 'Married' : 'Single' },
+            { icon: '👨‍👩‍👧', label: 'Dependents',       value: fd.dependents },
+            { icon: '🎓', label: 'Education',          value: fd.education },
+            { icon: '💼', label: 'Self Employed',      value: fd.selfEmployed },
+            { icon: '🏘️', label: 'Property Area',      value: fd.propertyArea },
+            { icon: '💵', label: 'Applicant Income',   value: '$' + fd.applicantIncome.toLocaleString() },
+            { icon: '💰', label: 'Coapplicant Income', value: '$' + fd.coapplicantIncome.toLocaleString() },
+            { icon: '🏦', label: 'Loan Amount',        value: '$' + fd.loanAmount.toLocaleString() },
+            { icon: '📅', label: 'Loan Term',          value: fd.loanTerm + ' months' },
+            { icon: '📊', label: 'Credit History',     value: fd.creditHistory === 1 ? 'Good ✅' : 'Poor ⚠️' },
+            { icon: '🕐', label: 'Submitted At',       value: ts },
+        ];
+
+        grid.innerHTML = cards.map(c => `
+            <div class="summary-card">
+                <span class="sc-icon">${c.icon}</span>
+                <span class="sc-label">${c.label}</span>
+                <span class="sc-value">${c.value}</span>
+            </div>
+        `).join('');
+
+        // ── Decision factors ──
+        const factors = buildFactors(fd, pct, approved);
+        const list    = document.getElementById('factorsList');
+        list.innerHTML = factors.map(f => `
+            <div class="factor-row">
+                <div class="factor-left">
+                    <span class="factor-icon">${f.icon}</span>
+                    <div class="factor-info">
+                        <span class="factor-name">${f.name}</span>
+                        <span class="factor-desc">${f.desc}</span>
+                    </div>
+                </div>
+                <div class="factor-right">
+                    <div class="factor-bar-wrap">
+                        <div class="factor-bar ${f.positive ? 'bar-positive' : 'bar-negative'}"
+                             style="width:${f.weight}%"></div>
+                    </div>
+                    <span class="factor-tag ${f.positive ? 'tag-positive' : 'tag-negative'}">
+                        ${f.positive ? '▲ Positive' : '▼ Negative'}
+                    </span>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function buildFactors(fd, pct, approved) {
+        const income = fd.applicantIncome + fd.coapplicantIncome;
+        const ratio  = income > 0 ? fd.loanAmount / income : 99;
+
+        return [
+            {
+                icon: '📊',
+                name: 'Credit History',
+                desc: fd.creditHistory === 1 ? 'Good credit — no missed payments' : 'Poor credit — missed payments detected',
+                positive: fd.creditHistory === 1,
+                weight: fd.creditHistory === 1 ? 90 : 20
+            },
+            {
+                icon: '💵',
+                name: 'Income vs Loan Ratio',
+                desc: `Loan-to-income ratio: ${ratio.toFixed(2)}x — ${ratio < 3 ? 'within acceptable range' : 'higher than recommended'}`,
+                positive: ratio < 3,
+                weight: ratio < 2 ? 85 : ratio < 3 ? 60 : ratio < 5 ? 35 : 15
+            },
+            {
+                icon: '🎓',
+                name: 'Education Level',
+                desc: fd.education === 'Graduate' ? 'Graduate — higher earning potential' : 'Non-graduate — lower earning potential',
+                positive: fd.education === 'Graduate',
+                weight: fd.education === 'Graduate' ? 70 : 40
+            },
+            {
+                icon: '🏘️',
+                name: 'Property Area',
+                desc: `${fd.propertyArea} area — ${fd.propertyArea === 'Rural' ? 'lower property value zone' : 'good property value zone'}`,
+                positive: fd.propertyArea !== 'Rural',
+                weight: fd.propertyArea === 'Urban' ? 80 : fd.propertyArea === 'Semiurban' ? 70 : 45
+            },
+            {
+                icon: '💍',
+                name: 'Marital Status',
+                desc: fd.married === 'Yes' ? 'Married — dual income potential' : 'Single — single income dependency',
+                positive: fd.married === 'Yes',
+                weight: fd.married === 'Yes' ? 65 : 50
+            },
+            {
+                icon: '💼',
+                name: 'Employment Type',
+                desc: fd.selfEmployed === 'Yes' ? 'Self-employed — variable income risk' : 'Salaried — stable income source',
+                positive: fd.selfEmployed === 'No',
+                weight: fd.selfEmployed === 'No' ? 75 : 45
+            }
+        ];
+    }
+
+    function animateMeter(pct, approved) {
+        const circumference = 502;
+        const fill  = document.getElementById('meterFill');
+        const label = document.getElementById('meterPct');
+        const color = approved ? '#4caf50' : '#ef5350';
+
+        fill.style.stroke = color;
+
+        let current = 0;
+        const target  = pct;
+        const step    = target / 60;
+
+        const interval = setInterval(() => {
+            current = Math.min(current + step, target);
+            const offset = circumference - (current / 100) * circumference;
+            fill.style.strokeDashoffset = offset;
+            label.textContent = Math.round(current) + '%';
+            label.style.fill  = color;
+            if (current >= target) clearInterval(interval);
+        }, 16);
+    }
+
+    function printResult() {
+        window.print();
+    }
+
+    // ── Canvas background ───────────────────────────────────────
+    function initCanvas() {
+        const canvas = document.getElementById('bgCanvas');
+        const ctx    = canvas.getContext('2d');
+        let W, H, nodes = [], mouse = { x: -999, y: -999 };
+
+        function resize() {
+            W = canvas.width  = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+        }
+
+        function initNodes() {
+            nodes = [];
+            const count = Math.floor((W * H) / 12000);
+            for (let i = 0; i < count; i++) {
+                nodes.push({
+                    x: Math.random() * W, y: Math.random() * H,
+                    vx: (Math.random() - 0.5) * 0.4,
+                    vy: (Math.random() - 0.5) * 0.4,
+                    r: Math.random() * 2 + 1,
+                    gold: Math.random() > 0.7
+                });
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, W, H);
+            for (let i = 0; i < nodes.length; i++) {
+                for (let j = i + 1; j < nodes.length; j++) {
+                    const dx = nodes[i].x - nodes[j].x;
+                    const dy = nodes[i].y - nodes[j].y;
+                    const d  = Math.sqrt(dx*dx + dy*dy);
+                    if (d < 130) {
+                        ctx.beginPath();
+                        ctx.moveTo(nodes[i].x, nodes[i].y);
+                        ctx.lineTo(nodes[j].x, nodes[j].y);
+                        ctx.strokeStyle = `rgba(212,175,55,${(1 - d/130)*0.2})`;
+                        ctx.lineWidth = 0.8;
+                        ctx.stroke();
+                    }
+                }
+                const mdx = nodes[i].x - mouse.x;
+                const mdy = nodes[i].y - mouse.y;
+                const md  = Math.sqrt(mdx*mdx + mdy*mdy);
+                if (md < 120) {
+                    ctx.beginPath();
+                    ctx.moveTo(nodes[i].x, nodes[i].y);
+                    ctx.lineTo(mouse.x, mouse.y);
+                    ctx.strokeStyle = `rgba(212,175,55,${(1 - md/120)*0.45})`;
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            }
+            nodes.forEach(n => {
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, n.r, 0, Math.PI*2);
+                ctx.fillStyle = n.gold ? 'rgba(212,175,55,0.8)' : 'rgba(255,255,255,0.35)';
+                ctx.fill();
+                n.x += n.vx; n.y += n.vy;
+                if (n.x < 0 || n.x > W) n.vx *= -1;
+                if (n.y < 0 || n.y > H) n.vy *= -1;
+            });
+            requestAnimationFrame(draw);
+        }
+
+        window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+        window.addEventListener('resize', () => { resize(); initNodes(); });
+        resize(); initNodes(); draw();
+    }
+    </script>
+    <script src="bg-animation.js"></script>
+    <script src="back-button.js"></script>
+</body>
+</html>
